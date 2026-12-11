@@ -1,0 +1,19 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# 手续费/税费参数化，带生效日期；最终以券商交割数据核对（tech-spec §3.11）。
+# 同一 fee_type 可有多条记录，按 effective_date 取生效当日或之前最新一条。
+fees:
+  - fee_type: COMMISSION      # 佣金
+    rate: "0.00025"           # 万分之 2.5
+    min_charge: "5.0000"      # 最低 5 元
+    effective_date: "2026-01-01"
+    side: BOTH
+  - fee_type: STAMP_TAX       # 印花税（仅卖出）
+    rate: "0.0005"            # 千分之 0.5
+    min_charge: "0.0000"
+    effective_date: "2026-01-01"
+    side: SELL
+  - fee_type: TRANSFER_FEE    # 过户费
+    rate: "0.00001"           # 万分之 0.1
+    min_charge: "0.0000"
+    effective_date: "2026-01-01"
+    side: BOTH

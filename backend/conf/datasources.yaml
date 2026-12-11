@@ -1,0 +1,32 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+# 行情/公告数据源配置（多源冗余 + 自动降级）
+# 优先级 priority 数值越小优先级越高；免费源用于模拟研究，商业源作为可选项。
+sources:
+  - name: local_cache
+    kind: cache
+    priority: 0
+    enabled: true
+    note: Redis 快照 + Parquet 历史，命中即用
+
+  - name: tushare
+    kind: professional
+    priority: 10
+    enabled: false            # 需 token（TUSHARE_TOKEN 环境变量），默认关闭
+    rate_limit_per_min: 500
+
+  - name: akshare
+    kind: free
+    priority: 20
+    enabled: true
+    note: 免费源，用于模拟研究
+
+  - name: baostock
+    kind: history_only
+    priority: 30
+    enabled: true
+    note: 仅历史 K 线
+
+health:
+  # 健康度熔断：连续失败达到阈值则降级到下一优先级源
+  failure_threshold: 3
+  recover_after_sec: 120

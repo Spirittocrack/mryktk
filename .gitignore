@@ -1,0 +1,32 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.db
+astock_local.db
+backend/data/
+
+# 虚拟环境
+.venv/
+venv/
+
+# 前端
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# 本地数据/缓存
+*.parquet
+cache/
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
+flux/.local

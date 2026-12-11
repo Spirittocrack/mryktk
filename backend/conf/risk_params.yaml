@@ -1,0 +1,12 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# 风控默认参数（模拟盘初始值，参数化、带生效日期；实盘前按风险承受度重定）
+# 与需求 3.7 / tech-spec §3.7 对齐。
+effective_date: "2026-01-01"
+params:
+  max_total_position_ratio: "0.60"   # 总股票仓位 <= 净资产 60%
+  max_single_stock_ratio: "0.10"     # 单股 <= 10%
+  max_single_industry_ratio: "0.20"  # 单一行业 <= 20%
+  allow_leverage: false              # 不使用杠杆
+  daily_loss_halt_ratio: "0.02"      # 当日净值损失达 2% -> 停新开仓
+  drawdown_warn_ratio: "0.08"        # 历史高点回撤 8% 预警
+  drawdown_halt_ratio: "0.10"        # 回撤 10% 暂停新开仓进入复核

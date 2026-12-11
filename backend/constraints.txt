@@ -1,0 +1,44 @@
+# 依赖版本锁定文件（constraints）
+#
+# 作用：消除 pip 依赖解析回溯导致的安装缓慢。
+# 背景：pyproject.toml 用宽版本范围（redis>=5.0 等）声明依赖，pip 会先试最新版、
+#       与环境中其他包约束冲突时反复回退重试（安装日志出现 "looking at multiple
+#       versions of ..." / "This is taking longer than usual" 即此现象）。
+#       给定确定版本后 pip 无需搜索版本组合，安装显著加快。
+#
+# 用法（二选一，推荐配合独立 venv，见 README「后端」）：
+#   pip install -e ".[dev]" -c constraints.txt
+#   pip install -e ".[dev,data]" -c constraints.txt   # 需要数据分析/行情源时
+#
+# 以下版本为本仓库已验证跑通全部单测（68 passed）+ ruff/构建通过的组合。
+# 升级依赖时：改这里 -> 重装 -> 跑 pytest/ruff 通过后再提交。
+
+# --- 运行时主依赖 ---
+fastapi==0.141.1
+uvicorn==0.53.0
+starlette==1.6.0
+pydantic==2.13.5
+pydantic-settings==2.15.0
+sqlalchemy==2.0.54
+alembic==1.20.0
+Mako==1.4.1
+greenlet==3.5.6
+psycopg==3.3.6
+redis==5.3.1
+APScheduler==3.11.3
+PyYAML==6.0.3
+httpx==0.28.1
+anyio==4.15.1
+
+# --- dev 额外依赖 ---
+pytest==9.1.1
+pytest-asyncio==1.4.0
+ruff==0.16.8
+mypy==2.3.1
+
+# --- data 组（可选，重型包）---
+# 仅在 pip install ".[data]" 时安装；用范围而非钉死，让 pip 按平台选到预编译 wheel，
+# 避免缺 wheel 时从源码编译（default 镜像不含编译器，会失败）。
+pandas>=2.1,<4
+numpy>=1.26,<3
+pyarrow>=15.0

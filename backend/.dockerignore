@@ -1,0 +1,13 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# 避免把本地开发产物拷进 Docker 构建上下文（加速构建、防污染镜像）
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.db
+astock_local.db
+tests/
+migrations/versions/__pycache__/

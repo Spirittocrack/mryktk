@@ -1,0 +1,5 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# 避免把本地 node_modules/构建产物拷进 Docker 构建上下文
+node_modules/
+dist/
+.vite/

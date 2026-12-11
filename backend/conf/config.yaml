@@ -1,0 +1,175 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# 系统主配置（可被环境变量覆盖，见 pkg/config.py）
+# 凭证类信息一律走环境变量，禁止写入本文件。
+app:
+  name: astock-quant
+  timezone: Asia/Shanghai
+  api_prefix: /api/v1
+  cors_origins:
+    - http://localhost:5173
+
+# 兼容旧配置：未指定 account 查询参数时仍使用此 T+1 账户。
+account:
+  account_id: sim-default
+  mode: SIM
+  initial_cash: "500000.0000"
+  benchmark: "000300.SH"
+
+# 两套资金、持仓、委托、控制状态完全隔离；每个账户独立 50 万元本金。
+accounts:
+  T1:
+    account_id: sim-default
+    display_name: T+1 股票账户
+    mode: SIM
+    initial_cash: "500000.0000"
+    universe: equity
+    eligible_security_types: [STOCK]
+  T0:
+    account_id: sim-t0
+    display_name: T+0 灵活交易账户
+    mode: SIM
+    initial_cash: "500000.0000"
+    universe: t0
+    eligible_security_types: [BOND, CONVERTIBLE_BOND, BOND_ETF, MONEY_ETF]
+
+engine:
+  # 状态机 tick 周期（秒）
+  tick_interval_sec: 1
+  # 行情轮询间隔（秒）：免费源不宜每秒请求
+  quote_poll_sec: 15
+  # 决策频率（秒）：5~15min，默认 5min
+  decision_interval_sec: 300
+  # 下午提前停止新开仓时间（北京时间 HH:MM），null 表示按 14:57 收盘竞价前
+  stop_new_open_after: "14:50"
+  # 策略：trend_rs（趋势+相对强弱）/ multi_factor（多因子加权打分）
+  strategy: multi_factor
+
+market:
+  # 数据源优先级链路：本地缓存 -> 专业源 -> 免费源 -> baostock(历史)
+  datasource_conf: conf/datasources.yaml
+  stale_threshold_sec: 60      # 行情超过该秒数判定为过期
+  # 实时行情源（纯 HTTP，仅依赖 httpx；无需 pandas/akshare）
+  # eastmoney 能力最全（实时+多周期K线+全市场+搜索），优先；新浪/腾讯冗余降级
+  realtime_sources: [eastmoney, sina, tencent]
+
+# 股票池构建
+# mode=dynamic：用东财全市场列表按流动性/市值筛选 TopN（覆盖面广，贴近实盘）
+# mode=static ：用下方 universe 固定列表（可复现，用于回归/离线）
+# dynamic 取数失败会自动回退到 static 列表，保证引擎不空跑。
+universe_builder:
+  mode: dynamic
+  top_n: 30
+  scan_pages: 3                 # 按成交额降序扫描页数（每页 100）
+  min_amount: 100000000         # 日成交额 ≥ 1 亿（流动性门槛）
+  min_total_mv: 5000000000      # 总市值 ≥ 50 亿
+  max_turnover: 25              # 换手率上限（%），剔除过度炒作
+  exclude_st: true              # 排除 ST/*ST/退市风险警示股
+  allow_star: false             # 科创板 200 股申报单位且有准入门槛，默认排除
+  allow_chinext: true
+
+# 静态股票池：沪深主板普通股（dynamic 模式下作为兜底）
+universe:
+  - symbol: "600000.SH"   # 浦发银行
+    name: 浦发银行
+    board: MAIN_SH
+    industry: bank
+  - symbol: "601398.SH"   # 工商银行
+    name: 工商银行
+    board: MAIN_SH
+    industry: bank
+  - symbol: "600519.SH"   # 贵州茅台
+    name: 贵州茅台
+    board: MAIN_SH
+    industry: liquor
+  - symbol: "000001.SZ"   # 平安银行
+    name: 平安银行
+    board: MAIN_SZ
+    industry: bank
+  - symbol: "000651.SZ"   # 格力电器
+    name: 格力电器
+    board: MAIN_SZ
+    industry: appliance
+  - symbol: "601857.SH"   # 中国石油
+    name: 中国石油
+    board: MAIN_SH
+    industry: energy
+
+# 自选股：用户通过页面搜索添加，落 DB；此处仅配默认展示项
+watchlist:
+  default_symbols: ["600519.SH", "000001.SZ", "300308.SZ"]
+  # 个股详情页默认 K 线周期与回看长度
+  detail_freq: "1d"
+  detail_bars: 120
+
+llm:
+  provider: anthropic
+  model: claude-sonnet-5        # 低频决策默认档；重要分析可切 claude-opus-5
+  timeout_sec: 30
+  monthly_cost_cap_usd: 50      # 月度成本硬上限（可配），超限降级为无 AI
+
+# T+0 静态交易池：只纳入元数据明确标记为当日回转的交易所品种。
+# 后续扩展品种时必须同时填写 security_type / trading_cycle / 申报单位和价格步长。
+t0_universe:
+  - symbol: "019827.SH"
+    name: 26国债01
+    board: MAIN_SH
+    security_type: BOND
+    trading_cycle: T0
+    price_tick: "0.001"
+    lot_size: 10
+    quantity_unit: 张
+    industry: treasury_bond
+  - symbol: "511010.SH"
+    name: 国债ETF国泰
+    board: MAIN_SH
+    security_type: BOND_ETF
+    trading_cycle: T0
+    price_tick: "0.001"
+    lot_size: 100
+    quantity_unit: 份
+    industry: bond_etf
+  - symbol: "511220.SH"
+    name: 城投债ETF海富通
+    board: MAIN_SH
+    security_type: BOND_ETF
+    trading_cycle: T0
+    price_tick: "0.001"
+    lot_size: 100
+    quantity_unit: 份
+    industry: bond_etf
+  - symbol: "511360.SH"
+    name: 短融ETF海富通
+    board: MAIN_SH
+    security_type: BOND_ETF
+    trading_cycle: T0
+    price_tick: "0.001"
+    lot_size: 100
+    quantity_unit: 份
+    industry: bond_etf
+  - symbol: "511880.SH"
+    name: 银华日利ETF
+    board: MAIN_SH
+    security_type: MONEY_ETF
+    trading_cycle: T0
+    price_tick: "0.001"
+    lot_size: 100
+    quantity_unit: 份
+    industry: money_etf
+  - symbol: "511990.SH"
+    name: 华宝添益ETF
+    board: MAIN_SH
+    security_type: MONEY_ETF
+    trading_cycle: T0
+    price_tick: "0.001"
+    lot_size: 100
+    quantity_unit: 份
+    industry: money_etf
+  - symbol: "118060.SH"
+    name: 瑞可转债
+    board: MAIN_SH
+    security_type: CONVERTIBLE_BOND
+    trading_cycle: T0
+    price_tick: "0.001"
+    lot_size: 10
+    quantity_unit: 张
+    industry: convertible_bond
